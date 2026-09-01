@@ -39,7 +39,7 @@ class AuthController extends Controller
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
-            'message' => 'Usajili umefanikiwa',
+            'message' => 'Registration successful',
             'user' => $user,
             'token' => $token,
         ], 201);
@@ -59,13 +59,13 @@ class AuthController extends Controller
         $user = User::where('email', $request->email)->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Email au password si sahihi'], 401);
+            return response()->json(['message' => 'Invalid email or password'], 401);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
-            'message' => 'Umeingia kikamilifu',
+            'message' => 'Login successful',
             'user' => $user,
             'token' => $token,
         ]);
@@ -75,7 +75,6 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Umeondoka kikamilifu']);
+        return response()->json(['message' => 'Logged out successfully']);
     }
 }
-

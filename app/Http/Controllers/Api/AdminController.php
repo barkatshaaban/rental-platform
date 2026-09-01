@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\LandlordProfile;
 use App\Models\Property;
+use App\Models\Report;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -13,9 +15,6 @@ class AdminController extends Controller
 {
     // ── Landlord verification ──────────────────────────────────
 
-    /**
-     * Landlords wote wanaosubiri uthibitisho (KYC pending).
-     */
     public function pendingLandlords()
     {
         $landlords = LandlordProfile::where('verification_status', 'pending')
@@ -58,16 +57,13 @@ class AdminController extends Controller
         }
 
         return response()->json([
-            'message' => 'Uamuzi umehifadhiwa',
+            'message' => 'Decision saved',
             'profile' => $landlordProfile->fresh(),
         ]);
     }
 
     // ── Property verification ──────────────────────────────────
 
-    /**
-     * Properties zote zinazosubiri uthibitisho.
-     */
     public function pendingProperties()
     {
         $properties = Property::where('status', 'pending')
@@ -110,26 +106,24 @@ class AdminController extends Controller
         }
 
         return response()->json([
-            'message' => 'Uamuzi umehifadhiwa',
+            'message' => 'Decision saved',
             'property' => $property->fresh(),
         ]);
     }
 
-    /**
-     * Admin anaweza kuzima listing yoyote (mfano ripoti ya udanganyifu).
-     */
     public function suspendProperty(Request $request, Property $property)
     {
         $property->update(['status' => 'suspended']);
         ActivityLog::record($request->user()->id, 'suspended_property', $property);
 
-        return response()->json(['message' => 'Listing imezimwa', 'property' => $property->fresh()]);
+        return response()->json(['message' => 'Listing suspended', 'property' => $property->fresh()]);
     }
+
     // ── User management ──────────────────────────────────────
 
     public function users(Request $request)
     {
-        $query = \App\Models\User::query();
+        $query = User::query();
 
         if ($request->filled('role')) {
             $query->where('role', $request->role);
@@ -140,31 +134,31 @@ class AdminController extends Controller
         return response()->json($users);
     }
 
-    public function suspendUser(Request $request, \App\Models\User $user)
+    public function suspendUser(Request $request, User $user)
     {
         if ($user->id === $request->user()->id) {
-            return response()->json(['message' => 'Huwezi kujizima mwenyewe'], 422);
+            return response()->json(['message' => 'You cannot suspend your own account'], 422);
         }
 
         $user->update(['status' => 'suspended']);
         ActivityLog::record($request->user()->id, 'suspended_user', $user);
 
-        return response()->json(['message' => 'Mtumiaji amezimwa', 'user' => $user->fresh()]);
+        return response()->json(['message' => 'User suspended', 'user' => $user->fresh()]);
     }
 
-    public function reactivateUser(Request $request, \App\Models\User $user)
+    public function reactivateUser(Request $request, User $user)
     {
         $user->update(['status' => 'active']);
         ActivityLog::record($request->user()->id, 'reactivated_user', $user);
 
-        return response()->json(['message' => 'Mtumiaji amerudishwa active', 'user' => $user->fresh()]);
+        return response()->json(['message' => 'User reactivated', 'user' => $user->fresh()]);
     }
 
     // ── Reports ───────────────────────────────────────────────
 
     public function reports(Request $request)
     {
-        $query = \App\Models\Report::with(['reporter:id,name', 'reportable']);
+        $query = Report::with(['reporter:id,name', 'reportable']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -175,7 +169,7 @@ class AdminController extends Controller
         return response()->json($reports);
     }
 
-    public function resolveReport(Request $request, \App\Models\Report $report)
+    public function resolveReport(Request $request, Report $report)
     {
         $validator = Validator::make($request->all(), [
             'status' => 'required|in:reviewing,resolved,dismissed',
@@ -194,7 +188,7 @@ class AdminController extends Controller
 
         ActivityLog::record($request->user()->id, 'resolved_report', $report);
 
-        return response()->json(['message' => 'Report imesasishwa', 'report' => $report->fresh()]);
+        return response()->json(['message' => 'Report updated', 'report' => $report->fresh()]);
     }
 
     // ── Activity log ──────────────────────────────────────────
@@ -204,4 +198,5 @@ class AdminController extends Controller
         $logs = ActivityLog::with('user:id,name,role')->latest()->paginate(30);
 
         return response()->json($logs);
-    }}
+    }
+}

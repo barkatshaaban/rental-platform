@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 class FavoriteController extends Controller
 {
     /**
-     * Orodha ya favourites za mtumiaji aliyelogin.
+     * List of favourites for the logged-in user.
      */
     public function index(Request $request)
     {
@@ -22,22 +22,22 @@ class FavoriteController extends Controller
     }
 
     /**
-     * Ongeza property kwenye favourites (au usifanye chochote kama tayari ipo).
+     * Add a property to favourites (does nothing if already saved).
      */
     public function store(Request $request, Property $property)
     {
         $request->user()->favoriteProperties()->syncWithoutDetaching([$property->id]);
 
-        return response()->json(['message' => 'Imeongezwa kwenye favourites']);
+        return response()->json(['message' => 'Added to favourites']);
     }
 
     /**
-     * Ondoa property kwenye favourites.
+     * Remove a property from favourites.
      */
     public function destroy(Request $request, Property $property)
     {
         $request->user()->favoriteProperties()->detach($property->id);
 
-        return response()->json(['message' => 'Imeondolewa kwenye favourites']);
+        return response()->json(['message' => 'Removed from favourites']);
     }
 }

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Validator;
 class AccommodationRequestController extends Controller
 {
     /**
-     * Maombi yote aliyotuma mwanafunzi aliyelogin.
+     * All requests sent by the logged-in student.
      */
     public function index(Request $request)
     {
@@ -25,7 +25,7 @@ class AccommodationRequestController extends Controller
     }
 
     /**
-     * Mwanafunzi anatuma ombi jipya kwa property fulani.
+     * Student sends a new request for a property.
      */
     public function store(Request $request, Property $property)
     {
@@ -43,7 +43,7 @@ class AccommodationRequestController extends Controller
             ->first();
 
         if ($existing) {
-            return response()->json(['message' => 'Una ombi lililopo tayari kwa nyumba hii'], 409);
+            return response()->json(['message' => 'You already have a pending request for this property'], 409);
         }
 
         $accommodationRequest = AccommodationRequest::create([
@@ -54,22 +54,22 @@ class AccommodationRequestController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Ombi limetumwa kikamilifu',
+            'message' => 'Request sent successfully',
             'request' => $accommodationRequest,
         ], 201);
     }
 
     /**
-     * Mwanafunzi anafuta ombi lake mwenyewe (bado halijajibiwa).
+     * Student cancels their own request (still unanswered).
      */
     public function destroy(Request $request, AccommodationRequest $accommodationRequest)
     {
         if ($accommodationRequest->student_id !== $request->user()->id) {
-            return response()->json(['message' => 'Huna ruhusa ya kufuta ombi hili'], 403);
+            return response()->json(['message' => 'You are not allowed to cancel this request'], 403);
         }
 
         $accommodationRequest->update(['status' => 'cancelled']);
 
-        return response()->json(['message' => 'Ombi limefutwa']);
+        return response()->json(['message' => 'Request cancelled']);
     }
 }

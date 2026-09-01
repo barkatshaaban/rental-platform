@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccommodationRequest;
 use App\Models\Property;
 use App\Models\PropertyImage;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Validator;
 class LandlordPropertyController extends Controller
 {
     /**
-     * Listings zote za landlord aliyelogin (zote, pending/verified/rejected).
+     * All listings belonging to the logged-in landlord (any status).
      */
     public function index(Request $request)
     {
@@ -25,7 +26,7 @@ class LandlordPropertyController extends Controller
     }
 
     /**
-     * Landlord anaongeza property mpya, pamoja na picha.
+     * Landlord submits a new property, with photos.
      */
     public function store(Request $request)
     {
@@ -67,11 +68,11 @@ class LandlordPropertyController extends Controller
             'beds_per_room' => $request->beds_per_room,
             'total_capacity' => $request->number_of_rooms * $request->beds_per_room,
             'available_slots' => $request->available_slots,
-            'status' => 'pending', // admin anahitaji kuthibitisha kabla ionekane kwa students
+            'status' => 'pending', // needs admin verification before students can see it
             'is_available' => true,
         ]);
 
-        // Umbali kutoka campus, kama institution + coordinates zipo
+        // Auto-calculate distance from campus, if institution + coordinates are set
         if ($property->institution_id && $property->latitude && $property->longitude) {
             $property->update(['distance_from_campus_km' => $property->calculateDistanceFromInstitution()]);
         }
@@ -95,19 +96,20 @@ class LandlordPropertyController extends Controller
         $property->load(['images', 'facilities', 'institution']);
 
         return response()->json([
-            'message' => 'Property imewasilishwa, inasubiri uthibitisho wa admin',
+            'message' => 'Property submitted, awaiting admin verification',
             'property' => $property,
         ], 201);
     }
+
     /**
-     * Landlord anasasisha listing yake mwenyewe (bei, maelezo, availability, n.k).
-     * Ukibadilisha maelezo makubwa (bei/anuani), listing inarudi 'pending'
-     * ili admin aithibitishe tena.
+     * Landlord updates their own listing. Changing key details (title,
+     * description, address, price) sends it back to 'pending' for
+     * re-verification by admin.
      */
     public function update(Request $request, Property $property)
     {
         if ($property->landlord_id !== $request->user()->id) {
-            return response()->json(['message' => 'Huna ruhusa ya kuhariri listing hii'], 403);
+            return response()->json(['message' => 'You are not allowed to edit this listing'], 403);
         }
 
         $validator = Validator::make($request->all(), [
@@ -142,29 +144,29 @@ class LandlordPropertyController extends Controller
 
         $property->load(['images', 'facilities', 'institution']);
 
-        return response()->json(['message' => 'Listing imesasishwa', 'property' => $property]);
+        return response()->json(['message' => 'Listing updated', 'property' => $property]);
     }
 
     /**
-     * Landlord anafuta listing yake mwenyewe.
+     * Landlord deletes their own listing.
      */
     public function destroy(Request $request, Property $property)
     {
         if ($property->landlord_id !== $request->user()->id) {
-            return response()->json(['message' => 'Huna ruhusa ya kufuta listing hii'], 403);
+            return response()->json(['message' => 'You are not allowed to delete this listing'], 403);
         }
 
-        $property->delete(); // soft delete - haipotei kabisa kwenye database
+        $property->delete(); // soft delete - not permanently removed from the database
 
-        return response()->json(['message' => 'Listing imefutwa']);
+        return response()->json(['message' => 'Listing deleted']);
     }
 
     /**
-     * Maombi yote yaliyotumwa kwa listings za landlord huyu.
+     * All requests sent to this landlord's listings.
      */
     public function requests(Request $request)
     {
-        $requests = \App\Models\AccommodationRequest::whereHas('property', function ($q) use ($request) {
+        $requests = AccommodationRequest::whereHas('property', function ($q) use ($request) {
             $q->where('landlord_id', $request->user()->id);
         })->with(['student:id,name,email,phone', 'property:id,title'])
             ->latest()
@@ -174,12 +176,12 @@ class LandlordPropertyController extends Controller
     }
 
     /**
-     * Landlord anajibu ombi la mwanafunzi (kubali au kukataa).
+     * Landlord responds to a student's request (accept or reject).
      */
-    public function respondToRequest(Request $request, \App\Models\AccommodationRequest $accommodationRequest)
+    public function respondToRequest(Request $request, AccommodationRequest $accommodationRequest)
     {
         if ($accommodationRequest->property->landlord_id !== $request->user()->id) {
-            return response()->json(['message' => 'Huna ruhusa ya kujibu ombi hili'], 403);
+            return response()->json(['message' => 'You are not allowed to respond to this request'], 403);
         }
 
         $validator = Validator::make($request->all(), [
@@ -198,7 +200,8 @@ class LandlordPropertyController extends Controller
         }
 
         return response()->json([
-            'message' => 'Umejibu ombi kikamilifu',
+            'message' => 'Response submitted successfully',
             'request' => $accommodationRequest->fresh(),
         ]);
-    }}
+    }
+}

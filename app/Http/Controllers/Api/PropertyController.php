@@ -9,12 +9,14 @@ use Illuminate\Http\Request;
 class PropertyController extends Controller
 {
     /**
-     * Onyesha properties zilizo verified na available, na search + filters.
+     * List verified, available properties, with search + filters.
      */
     public function index(Request $request)
     {
         $query = Property::verifiedAndAvailable()
-            ->with(['images', 'facilities', 'institution', 'landlord']);
+            ->with(['images', 'facilities', 'institution', 'landlord'])
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews');
 
         // Search: ?search=mabibo
         if ($request->filled('search')) {
@@ -25,13 +27,13 @@ class PropertyController extends Controller
             });
         }
 
-        // Filter: bei (?min_price=50000&max_price=150000)
+        // Filter: price (?min_price=50000&max_price=150000)
         $query->priceBetween($request->min_price, $request->max_price);
 
-        // Filter: aina ya chumba (?room_type=double)
+        // Filter: room type (?room_type=double)
         $query->roomType($request->room_type);
 
-        // Filter: umbali kutoka campus (?max_distance_km=5)
+        // Filter: distance from campus (?max_distance_km=5)
         $query->withinDistance($request->max_distance_km);
 
         // Filter: facilities (?facilities=1,2,3)
@@ -51,7 +53,7 @@ class PropertyController extends Controller
     }
 
     /**
-     * Onyesha property moja kwa undani (kwa students - "View Accommodation")
+     * Show a single property in full detail (student "view accommodation").
      */
     public function show(Property $property)
     {

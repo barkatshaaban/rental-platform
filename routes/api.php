@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\Api\LookupController;
 
 use App\Http\Controllers\Api\AccommodationRequestController;
 use App\Http\Controllers\Api\AdminController;
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+Route::get('/stats', [LookupController::class, 'stats']);
+Route::get('/institutions', [LookupController::class, 'institutions']);
+Route::get('/facilities', [LookupController::class, 'facilities']);
 Route::get('/properties', [PropertyController::class, 'index']);
 Route::get('/properties/{property}', [PropertyController::class, 'show']);
 Route::get('/properties/{property}/reviews', [ReviewController::class, 'index']);
@@ -50,7 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/admin/ping', function () {
-            return response()->json(['message' => 'Karibu Admin! Una ruhusa kamili.']);
+            return response()->json(['message' => 'Welcome Admin! You have full access.']);
         });
 
         Route::get('/admin/landlords/pending', [AdminController::class, 'pendingLandlords']);

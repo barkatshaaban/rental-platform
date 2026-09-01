@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\Validator;
 class ReviewController extends Controller
 {
     /**
-     * Mwanafunzi anaandika review kwenye property fulani.
-     * Kanuni: review moja tu kwa kila mwanafunzi kwa kila property
-     * (imelindwa pia na "unique" kwenye database migration).
+     * Student writes a review for a property.
+     * Rule: one review per student per property (also enforced by a
+     * unique constraint on the database migration).
      */
     public function store(Request $request, Property $property)
     {
@@ -31,7 +31,7 @@ class ReviewController extends Controller
             ->first();
 
         if ($existing) {
-            return response()->json(['message' => 'Umeshaandika review kwenye nyumba hii tayari'], 409);
+            return response()->json(['message' => 'You have already reviewed this property'], 409);
         }
 
         $review = Review::create([
@@ -42,14 +42,14 @@ class ReviewController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Review imetumwa kikamilifu',
+            'message' => 'Review submitted successfully',
             'review' => $review,
             'average_rating' => $property->averageRating(),
         ], 201);
     }
 
     /**
-     * Reviews zote za property fulani (mtu yeyote anaweza kuona).
+     * All reviews for a given property (anyone can view).
      */
     public function index(Property $property)
     {

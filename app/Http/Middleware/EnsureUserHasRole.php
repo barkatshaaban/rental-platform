@@ -20,7 +20,7 @@ class EnsureUserHasRole
 
         if (! $user || ! in_array($user->role, $roles)) {
             return response()->json([
-                'message' => 'Huna ruhusa ya kufikia sehemu hii.',
+               'message' => 'You do not have permission to access this resource.',
             ], 403);
         }
 

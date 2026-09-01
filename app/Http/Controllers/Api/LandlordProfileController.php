@@ -10,21 +10,21 @@ use Illuminate\Support\Facades\Validator;
 class LandlordProfileController extends Controller
 {
     /**
-     * Landlord anaona hali ya uthibitisho wake wa sasa.
+     * Landlord views their current verification status.
      */
     public function show(Request $request)
     {
         $profile = $request->user()->landlordProfile;
 
         if (! $profile) {
-            return response()->json(['message' => 'Bado hujawasilisha taarifa za KYC'], 404);
+            return response()->json(['message' => 'You have not submitted KYC details yet'], 404);
         }
 
         return response()->json($profile);
     }
 
     /**
-     * Landlord anawasilisha (au anasasisha) taarifa zake za KYC.
+     * Landlord submits (or updates) their KYC details.
      */
     public function store(Request $request)
     {
@@ -54,7 +54,7 @@ class LandlordProfileController extends Controller
         );
 
         return response()->json([
-            'message' => 'Taarifa za KYC zimewasilishwa, unasubiri uthibitisho wa admin',
+            'message' => 'KYC details submitted, awaiting admin verification',
             'profile' => $profile,
         ], 201);
     }

@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Validator;
 class ReportController extends Controller
 {
     /**
-     * Mtumiaji yeyote aliyelogin anaripoti property au mtumiaji mwingine
-     * anayeshukiwa (mfano listing bandia, landlord asiye na uhalali).
+     * Any logged-in user can report a suspicious property or user
+     * (e.g. a fake listing, an untrustworthy landlord).
      */
     public function store(Request $request)
     {
@@ -32,7 +32,7 @@ class ReportController extends Controller
             : User::find($request->id);
 
         if (! $reportable) {
-            return response()->json(['message' => 'Kitu ulichokiripoti hakipatikani'], 404);
+            return response()->json(['message' => 'The item you reported was not found'], 404);
         }
 
         $report = Report::create([
@@ -43,6 +43,6 @@ class ReportController extends Controller
             'status' => 'open',
         ]);
 
-        return response()->json(['message' => 'Ripoti imetumwa, admin atapitia hivi karibuni', 'report' => $report], 201);
+        return response()->json(['message' => 'Report submitted, admin will review it soon', 'report' => $report], 201);
     }
 }
